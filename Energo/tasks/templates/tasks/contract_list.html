@@ -1,0 +1,96 @@
+{% extends 'tasks/base.html' %}  
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📄 Список договоров</h2>
+    <div>
+        <a href="{% url 'contract_export' %}?{{ request.GET.urlencode }}" class="btn btn-success">
+            📊 Экспорт в Excel
+        </a>
+        <a href="{% url 'contract_create' %}" class="btn btn-primary">➕ Новый договор</a>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="card mb-4">
+    <div class="card-header bg-light">
+        <h5 class="mb-0">🔍 Фильтры</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Номер договора</label>
+                <input type="text" name="number" class="form-control" value="{{ filter_number }}" placeholder="Введите номер">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Статус</label>
+                <select name="status" class="form-control">
+                    <option value="">Все статусы</option>
+                    <option value="DRAFT" {% if filter_status == 'DRAFT' %}selected{% endif %}>Черновик</option>
+                    <option value="ACTIVE" {% if filter_status == 'ACTIVE' %}selected{% endif %}>Действует</option>
+                    <option value="EXPIRED" {% if filter_status == 'EXPIRED' %}selected{% endif %}>Истек</option>
+                    <option value="TERMINATED" {% if filter_status == 'TERMINATED' %}selected{% endif %}>Расторгнут</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Исполнитель</label>
+                <select name="executor" class="form-control">
+                    <option value="">Все исполнители</option>
+                    {% for user in users %}
+                        <option value="{{ user.id }}" {% if filter_executor == user.id|stringformat:"s" %}selected{% endif %}>{{ user.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Применить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Список договоров -->
+<div class="row">
+    {% for contract in contracts %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h5 class="card-title">
+                            <a href="{% url 'contract_detail' contract.id %}" class="text-decoration-none">
+                                №{{ contract.contract_number }}: {{ contract.title }}
+                            </a>
+                        </h5>
+                        <span class="badge 
+                            {% if contract.status == 'DRAFT' %}bg-secondary
+                            {% elif contract.status == 'ACTIVE' %}bg-success
+                            {% elif contract.status == 'EXPIRED' %}bg-warning
+                            {% else %}bg-danger{% endif %}">
+                            {{ contract.get_status_display }}
+                        </span>
+                    </div>
+                    
+                    <p class="card-text text-muted">{{ contract.description|truncatechars:100 }}</p>
+                    
+                    <div class="row mt-3">
+                        <div class="col-sm-6">
+                            <small class="text-muted d-block">🏢 Контрагент: {{ contract.contractor_name }}</small>
+                            <small class="text-muted d-block">📅 Действует: {{ contract.date_start|date:"d.m.Y" }} - {{ contract.date_end|date:"d.m.Y" }}</small>
+                        </div>
+                        <div class="col-sm-6">
+                            <small class="text-muted d-block">💰 Сумма: {{ contract.amount|default:"Не указана" }} ₽</small>
+                            <small class="text-muted d-block">👤 Ответственный: {{ contract.executor.username|default:"Не назначен" }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                Договоры не найдены. 
+                <a href="{% url 'contract_create' %}">Создайте первый договор</a>!
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

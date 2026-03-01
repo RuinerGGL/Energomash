@@ -1,0 +1,91 @@
+{% extends 'tasks/base.html' %}  <!-- ИЗМЕНИТЬ ЗДЕСЬ -->
+
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'contract_list' %}" class="btn btn-outline-secondary">← Назад к списку</a>
+    
+    {% if user.is_staff or user == contract.author %}
+        <a href="{% url 'contract_edit' contract.id %}" class="btn btn-warning">✏️ Редактировать</a>
+        <a href="{% url 'contract_print' contract.id %}" class="btn btn-info">🖨️ Печать</a>
+        <a href="{% url 'contract_delete' contract.id %}" class="btn btn-danger">🗑️ Удалить</a>
+    {% elif user == contract.executor %}
+        <a href="{% url 'contract_edit' contract.id %}" class="btn btn-warning">✏️ Редактировать</a>
+        <a href="{% url 'contract_print' contract.id %}" class="btn btn-info">🖨️ Печать</a>
+    {% else %}
+        <a href="{% url 'contract_print' contract.id %}" class="btn btn-info">🖨️ Печать</a>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">Договор №{{ contract.contract_number }}</h4>
+        <span class="badge 
+            {% if contract.status == 'DRAFT' %}bg-secondary
+            {% elif contract.status == 'ACTIVE' %}bg-success
+            {% elif contract.status == 'EXPIRED' %}bg-warning
+            {% else %}bg-danger{% endif %}">
+            {{ contract.get_status_display }}
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <h5>Название договора</h5>
+                <p class="lead">{{ contract.title }}</p>
+                
+                <h5 class="mt-4">Описание</h5>
+                <p>{{ contract.description|linebreaks|default:"Нет описания" }}</p>
+                
+                <h5 class="mt-4">Контрагент</h5>
+                <p>{{ contract.contractor_name }}</p>
+                {% if contract.contractor_inn %}
+                    <p><small>ИНН: {{ contract.contractor_inn }}</small></p>
+                {% endif %}
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h6 class="card-title">Детали договора</h6>
+                        
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Дата подписания:</strong></td>
+                                <td>{{ contract.date_signed|date:"d.m.Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Период действия:</strong></td>
+                                <td>{{ contract.date_start|date:"d.m.Y" }} - {{ contract.date_end|date:"d.m.Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Сумма:</strong></td>
+                                <td>{% if contract.amount %}{{ contract.amount|floatformat:2 }} ₽{% else %}Не указана{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ответственный:</strong></td>
+                                <td>{{ contract.executor.username|default:"Не назначен" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Отдел:</strong></td>
+                                <td>{{ contract.group.get_name_display|default:"Не указан" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Автор:</strong></td>
+                                <td>{{ contract.author.username }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Создан:</strong></td>
+                                <td>{{ contract.created_at|date:"d.m.Y H:i" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Обновлен:</strong></td>
+                                <td>{{ contract.updated_at|date:"d.m.Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
